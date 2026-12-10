@@ -351,7 +351,7 @@ describe('depth option', () => {
     )
   })
 
-  it.each([
+  it.each<[string[], Error]>([
     [['__proto__.x', 'a.b.c'], new ForbiddenKeyError('__proto__')],
     [['a.b.c', '__proto__.x'], new DepthLimitError('a.b.c')],
   ])('throws the error of the first failing entry in %j', (paths, error) => {
