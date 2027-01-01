@@ -231,19 +231,19 @@ function isNoneOrLibraryError(error: unknown): boolean {
 }
 
 describe('properties', () => {
-  it('round-trips nested data through dot, `[key]` and `[i]` paths', () => {
-    fc.assert(
+  it('round-trips nested data through dot, `[key]` and `[i]` paths', async () => {
+    await fc.assert(
       fc.property(rootArb, keyStyleArb, (root, keyStyle) => {
         expect(parseFormData(toEntries('', root, keyStyle))).toStrictEqual(root)
       }),
     )
   })
 
-  it('uses the text in brackets as the key', () => {
+  it('uses the text in brackets as the key', async () => {
     // Starts with a letter or `.`, so it's never an array index or a
     // forbidden name, and may contain `.`, which only a bracket key can hold.
     const bracketKeyArb = fc.stringMatching(/^[a-z.][a-z0-9_.]{0,7}$/)
-    fc.assert(
+    await fc.assert(
       fc.property(bracketKeyArb, fc.string(), (key, value) => {
         expect(parseFormData([[`a[${key}]`, value]])).toStrictEqual({
           a: {[key]: value},
@@ -252,15 +252,15 @@ describe('properties', () => {
     )
   })
 
-  it('parses ordered array entries independent of their order', () => {
-    fc.assert(
+  it('parses ordered array entries independent of their order', async () => {
+    await fc.assert(
       fc.property(rootWithShuffledEntriesArb, ([root, entries]) => {
         expect(parseFormData(entries)).toStrictEqual(root)
       }),
     )
   })
 
-  it('squashes sparse array indices into index order', () => {
+  it('squashes sparse array indices into index order', async () => {
     // Ascending indices with random gaps, then shuffled.
     const sparseArb = fc
       .array(fc.tuple(fc.nat(50), fc.string()), {minLength: 1})
@@ -280,7 +280,7 @@ describe('properties', () => {
           }),
         ),
       )
-    fc.assert(
+    await fc.assert(
       fc.property(sparseArb, ([items, shuffled]) => {
         const entries = shuffled.map(([index, value]): Entry => [
           `a[${index}]`,
@@ -292,9 +292,9 @@ describe('properties', () => {
     )
   })
 
-  it('never adds properties to Object.prototype', () => {
+  it('never adds properties to Object.prototype', async () => {
     const before = new Set(Object.getOwnPropertyNames(Object.prototype))
-    fc.assert(
+    await fc.assert(
       fc.property(entriesArb(tokenPathArb), entries => {
         try {
           parseFormData(entries)
@@ -314,14 +314,14 @@ describe('properties', () => {
 
   // An error that depended on the name would tell the client which
   // properties exist on the server's `Object.prototype`.
-  it('treats a name on Object.prototype like an unused name, then removes its entries', () => {
+  it('treats a name on Object.prototype like an unused name, then removes its entries', async () => {
     const pathWithNameArb = fc
       .tuple(
         prefixArb,
         fc.array(fc.oneof(pathTokenArb, fc.constant('NAME')), {maxLength: 12}),
       )
       .map(([prefix, tokens]) => prefix + tokens.join(''))
-    fc.assert(
+    await fc.assert(
       fc.property(entriesArb(pathWithNameArb), entries => {
         expect(outcomeWithName(entries, 'toString')).toStrictEqual(
           outcomeWithoutName(entries),
@@ -330,8 +330,8 @@ describe('properties', () => {
     )
   })
 
-  it('limits the nesting to depth or throws DepthLimitError', () => {
-    fc.assert(
+  it('limits the nesting to depth or throws DepthLimitError', async () => {
+    await fc.assert(
       fc.property(
         entriesArb(fc.oneof(anyPathArb, partsPathArb)),
         fc.integer({min: 1, max: 6}),
@@ -344,8 +344,8 @@ describe('properties', () => {
     )
   })
 
-  it('only throws the library errors', () => {
-    fc.assert(
+  it('only throws the library errors', async () => {
+    await fc.assert(
       fc.property(entriesArb(anyPathArb), entries => {
         // Unlike returning false, the failure message shows the error.
         expect(thrownBy(() => parseFormData(entries))).toSatisfy(
