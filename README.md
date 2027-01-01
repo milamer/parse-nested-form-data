@@ -312,8 +312,7 @@ skips is never checked.
 
 Type:
 `(entry: [path: string, value: string | File], defaultTransform) => {path: string, value: string | number | boolean | null | File}`\
-Default:
-the built-in transform for `+`, `&` and `-`
+Default: the built-in transform for `+`, `&` and `-`
 
 Changes each entry before it's parsed. It gets the entry as `[name, value]` and
 the built-in transform. It must return the path and the value for the result.
